@@ -99,14 +99,44 @@ input[type=text],input[type=password],input[type=time],textarea{width:100%;backg
 
 <div id="modal"><div class="sheet" id="sheet"></div></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.9/dist/umd/supabase.js"></script>
 <script>
 /* ====== À REMPLIR (Supabase > Project Settings > API) ====== */
-const SB_URL = 'https://VOTRE-PROJET.supabase.co';
-const SB_KEY = 'VOTRE_CLE_ANON_PUBLIQUE';
+const SB_URL = 'https://nuxwucvgjhzezecehoyv.supabase.co';
+const SB_KEY = 'sb_publishable_u_hy_kISkfik25rvMkpf1g_J3lvf-QU';
 /* =========================================================== */
 
-const sb = supabase.createClient(SB_URL, SB_KEY);
+/* Mode démo : actif tant que SB_URL n'est pas rempli (ou avec ?demo dans l'adresse). Données fictives, rien n'est enregistré. */
+const DEMO = new URLSearchParams(location.search).has('demo') || SB_URL.includes('VOTRE-PROJET');
+function mockSb(){
+ const ph=(c1,c2,t)=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="800" height="600" fill="url(#g)"/><text x="400" y="320" font-size="64" text-anchor="middle" fill="#fff" font-family="Arial">${t}</text></svg>`);
+ const ago=m=>new Date(Date.now()-m*60000).toISOString();
+ const profiles=[{id:'me',name:'Toi',login:'toi',avatar_url:null,remind_time:'18:00'},{id:'q',name:'Quentin',avatar_url:null},{id:'a',name:'Antoine',avatar_url:null},{id:'l',name:'Louis',avatar_url:null}];
+ const posts=[
+  {id:1,user_id:'me',day:1,note:'4 séries de 5, ça démarre doucement.',photo_url:null,created_at:ago(2900)},
+  {id:2,user_id:'q',day:2,note:'5 séries de 10, bras en feu.',photo_url:ph('#24503f','#173a31','50 pompes'),created_at:ago(1500)},
+  {id:3,user_id:'me',day:2,note:null,photo_url:null,created_at:ago(1400)},
+  {id:4,user_id:'l',day:3,note:'Fait ce matin avant le boulot, 2 séries de 5.',photo_url:null,created_at:ago(300)},
+  {id:5,user_id:'a',day:3,note:'10 pompes, facile. Demain ça se corse.',photo_url:ph('#f2b134','#b5701a','Jour 3'),created_at:ago(90)}];
+ const likes=[{post_id:2,user_id:'a'},{post_id:2,user_id:'l'},{post_id:5,user_id:'q'}];
+ const db={profiles,posts,likes},urls={};
+ function from(t){let op='select',f=[],pay=null,single=false;
+  const b={select(){return b},insert(p){op='insert';pay=p;return b},update(p){op='update';pay=p;return b},delete(){op='delete';return b},
+   eq(k,v){f.push(r=>r[k]===v);return b},order(){return b},limit(){return b},maybeSingle(){single=true;return b},
+   then(res,rej){return Promise.resolve(run()).then(res,rej)}};
+  function run(){const rows=db[t];
+   if(op==='insert'){const r={...pay};if(t==='posts'){r.id=Date.now();r.created_at=new Date().toISOString()}rows.push(r);return{data:r,error:null}}
+   const m=rows.filter(r=>f.every(x=>x(r)));
+   if(op==='update'){m.forEach(r=>Object.assign(r,pay));return{data:m,error:null}}
+   if(op==='delete'){m.forEach(r=>rows.splice(rows.indexOf(r),1));return{data:null,error:null}}
+   let out=m.map(r=>({...r}));
+   if(t==='posts'){out=out.map(p=>({...p,profiles:profiles.find(x=>x.id===p.user_id),likes:likes.filter(l=>l.post_id===p.id).map(l=>({...l}))}));out.sort((x,y)=>y.created_at.localeCompare(x.created_at))}
+   return{data:single?(out[0]||null):out,error:null}}
+  return b}
+ return{from,
+  auth:{getSession:async()=>({data:{session:{user:{id:'me'}}}}),signOut:async()=>({}),signInWithPassword:async()=>({error:null}),signUp:async()=>({error:{message:'Mode démo'}})},
+  storage:{from:()=>({upload:async(p,blob)=>{urls[p]=URL.createObjectURL(blob);return{error:null}},getPublicUrl:p=>({data:{publicUrl:urls[p]}})})}}}
+const sb = DEMO ? mockSb() : supabase.createClient(SB_URL, SB_KEY);
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PUMPS = [20,50,10,30,60,20,40,20,70,30,20,60,20,80,30,40,20,60,30,100,30,60,20,240];
@@ -145,7 +175,7 @@ function plan(){for(let s=1;;s++){const r=rng(s),a=Q.slice();for(let i=a.length-
 const PLAN = plan();
 const qHtml = q => `<div class="q">« ${esc(q.t)} »</div><div class="by">${q.src?esc(q.src)+(q.by?' · ':''):''}${q.by?`<em>${esc(q.by)}</em>`:''}</div>`;
 
-function today(){const p=new URLSearchParams(location.search).get('jour');if(p)return Math.min(+p||0,24);
+function today(){const p=new URLSearchParams(location.search).get('jour')||(DEMO?'3':null);if(p)return Math.min(+p||0,24);
  const d=new Date();return d.getMonth()===11?Math.min(d.getDate(),24):0}
 
 let me=null, prof=null, mine={}, feed=[], mode='in';
@@ -277,7 +307,8 @@ async function start(){
  const {data}=await sb.from('profiles').select('*').eq('id',me.id).maybeSingle();
  if(!data){await sb.auth.signOut();$('#auth').classList.add('show');return}
  prof=data;$('#auth').classList.remove('show');$('#app').hidden=false;await refresh()}
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+if('serviceWorker' in navigator&&!DEMO)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(DEMO){const d=document.createElement('div');d.textContent='Mode démo : données fictives, rien n\'est enregistré.';d.style.cssText='background:#f2b134;color:#0f2a24;font-size:12px;font-weight:700;text-align:center;padding:4px';$('#app').prepend(d)}
 start();
 </script>
 </body>
