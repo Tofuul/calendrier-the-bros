@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Avent Pompes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Avent Pompes">
+<meta name="theme-color" content="#0f2a24">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+:root{--bg:#0f2a24;--card:#173a31;--line:#24503f;--tx:#eef3ee;--mu:#8fb0a3;--gold:#f2b134;--ink:#0f2a24;
+--disp:"Barlow Condensed","Arial Narrow",Impact,sans-serif;--body:-apple-system,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font:16px/1.4 var(--body);
+overscroll-behavior:none;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+input,textarea{user-select:text;-webkit-user-select:text}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#app{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0)}
+#pager{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:none}
+#pager::-webkit-scrollbar{display:none}
+.pane{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;padding:16px 16px 24px;overscroll-behavior:none}
+nav{display:flex;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0);background:var(--bg)}
+nav button{flex:1;padding:12px 0;color:var(--mu);font-weight:600;font-size:14px}
+nav button.on{color:var(--gold);box-shadow:inset 0 2px 0 var(--gold)}
+h1,h2{font-family:var(--disp);letter-spacing:.01em}
+.big{font-family:var(--disp);font-weight:700;font-size:64px;line-height:1}
+.big small{font-size:28px;color:var(--mu)}
+.bar{height:8px;border-radius:4px;background:var(--card);margin:10px 0 18px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold)}
+.today{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:18px;display:flex;align-items:center;gap:12px;justify-content:space-between}
+.today b{font-family:var(--disp);font-size:26px}
+.btn{background:var(--gold);color:var(--ink);font-weight:700;border-radius:10px;padding:10px 16px}
+.btn.ghost{background:none;color:var(--tx);border:1px solid var(--line)}
+.btn.full{width:100%;padding:13px;margin-top:10px}
+.post{border-bottom:1px solid var(--line);padding:14px 0}
+.who{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.who span{color:var(--mu);font-size:13px}
+.av{width:38px;height:38px;border-radius:50%;background:var(--line);object-fit:cover;display:grid;place-items:center;font-family:var(--disp);font-size:20px;flex:none}
+.av.xl{width:84px;height:84px;font-size:40px}
+.post img.ph{width:100%;border-radius:10px;margin:8px 0;max-height:420px;object-fit:cover}
+.tag{display:inline-block;background:var(--gold);color:var(--ink);font-weight:700;border-radius:6px;padding:2px 8px;font-size:13px}
+.lk{margin-top:6px;color:var(--mu);font-size:15px}
+.lk.on{color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.cell{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:left;min-height:150px;display:flex;flex-direction:column;gap:6px;position:relative}
+.cell.lock{opacity:.35;background:none;border-style:dashed}
+.cell.done{border-color:var(--gold)}
+.cell .d{font-family:var(--disp);font-size:34px;font-weight:700;line-height:1}
+.cell .n{color:var(--gold);font-weight:700}
+.cell .q{font-size:12px;color:var(--tx);line-height:1.3}
+.cell .q em,.by em{color:var(--mu)}
+.cell .ck{position:absolute;top:8px;right:10px;color:var(--gold);font-size:20px}
+.by{font-size:13px;color:var(--mu);margin-top:4px}
+#modal,#auth{position:fixed;inset:0;background:rgba(5,15,12,.85);display:none;align-items:flex-end;z-index:5}
+#auth{background:var(--bg);align-items:stretch;overflow-y:auto;padding-top:env(safe-area-inset-top,0)}
+#modal.show,#auth.show{display:flex}
+.sheet{background:var(--card);width:100%;border-radius:18px 18px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0));max-height:92%;overflow-y:auto}
+.box{width:100%;max-width:420px;margin:auto;padding:28px 20px}
+label{display:block;color:var(--mu);font-size:13px;margin:14px 0 4px}
+input[type=text],input[type=password],input[type=time],textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--tx);font:inherit;font-size:16px}
+.row{display:flex;gap:10px;align-items:center}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:16px 0}
+.seg button{flex:1;padding:10px;color:var(--mu)}
+.seg button.on{background:var(--gold);color:var(--ink);font-weight:700}
+.err{color:#ff8a7a;margin-top:10px;min-height:20px;font-size:14px}
+.quote{font-size:19px;line-height:1.35;margin:14px 0 2px}
+.muted{color:var(--mu);font-size:14px}
+</style>
+</head>
+<body>
+<div id="app" hidden>
+  <div id="pager">
+    <section class="pane" id="p0"></section>
+    <section class="pane" id="p1"></section>
+    <section class="pane" id="p2"></section>
+  </div>
+  <nav><button data-i="0" class="on">Fil</button><button data-i="1">Calendrier</button><button data-i="2">Compte</button></nav>
+</div>
+
+<div id="auth"><div class="box">
+  <h1 style="font-size:44px">Avent Pompes</h1>
+  <p class="muted">24 jours, 1 160 pompes, toute la bande.</p>
+  <div class="seg"><button id="mIn" class="on">Connexion</button><button id="mUp">Créer un compte</button></div>
+  <label>Nom</label><input type="text" id="an" autocomplete="username">
+  <label>Mot de passe (6 caractères min.)</label><input type="password" id="ap" autocomplete="current-password">
+  <div id="upOnly" hidden>
+    <label>Photo de profil (facultatif)</label><input type="file" id="af" accept="image/*">
+    <div class="row" style="margin-top:16px"><input type="checkbox" id="ar"><span>Me rappeler chaque jour à</span><input type="time" id="at" value="18:00" style="width:auto"></div>
+  </div>
+  <div class="err" id="aerr"></div>
+  <button class="btn full" id="ago">Se connecter</button>
+</div></div>
+
+<div id="modal"><div class="sheet" id="sheet"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+/* ====== À REMPLIR (Supabase > Project Settings > API) ====== */
+const SB_URL = 'https://VOTRE-PROJET.supabase.co';
+const SB_KEY = 'VOTRE_CLE_ANON_PUBLIQUE';
+/* =========================================================== */
+
+const sb = supabase.createClient(SB_URL, SB_KEY);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PUMPS = [20,50,10,30,60,20,40,20,70,30,20,60,20,80,30,40,20,60,30,100,30,60,20,240];
+const TOTAL = PUMPS.reduce((a,b)=>a+b,0);
+const G = 'David Goggins';
+const Q = [
+ {t:"Who's gonna carry the boats and the logs?!", src:G, by:'Quentin'},
+ {t:"No pain, no gain.", by:'Quentin et Antoine'},
+ {t:"Never give up.", by:'Antoine'},
+ {t:"I'm back, motherfucker.", by:'Antoine'},
+ {t:"Your mental is your only limit.", by:'Antoine'},
+ {t:"Never give up, because great things take time.", by:'Louis'},
+ {t:"Your biggest challenge is to show up when your mind makes the best excuses.", by:'Louis'},
+ {t:"You don't grow when you're comfortable.", by:'Louis'},
+ {t:"Always do what you are afraid to do.", by:'Louis'},
+ {t:"If it was easy, everyone would do it.", by:'Louis'},
+ {t:"If you want to be the best, you have to do the things that other people aren't willing to do.", by:'Louis'},
+ {t:"The real risk is not taking any risk.", by:'Louis'},
+ {t:"Your future depends on only one person... YOU.", by:'Louis'},
+ {t:"Risk is always better than regret.", by:'Louis'},
+ {t:"I don't stop when I'm tired, I stop when I'm done.", src:G},
+ {t:"No one is going to come to help you. No one's coming to save you.", src:G},
+ {t:"You are in danger of living a life so comfortable and soft that you will die without ever realizing your true potential.", src:G},
+ {t:"Suffering is the true test of life.", src:G},
+ {t:"Most people who are criticizing and judging haven't even tried what you failed at.", src:G},
+ {t:"Be more than motivated, be more than driven, become literally obsessed to the point where people think you're fucking nuts.", src:G},
+ {t:"The most important conversations you'll ever have are the ones you'll have with yourself.", src:G},
+ {t:"The longer you don't pee, the longer you pee.", by:''},
+ {t:"The years aren't going faster, I just stopped taking new roads.", by:''},
+ {t:"Rome wasn't built in a day.", by:''}
+];
+/* Ordre « aléatoire » mais identique pour tout le monde (graine fixe), jamais 2 fois de suite le même pote */
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function plan(){for(let s=1;;s++){const r=rng(s),a=Q.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+ if(a.every((q,i)=>!i||!q.by||q.by!==a[i-1].by))return a}}
+const PLAN = plan();
+const qHtml = q => `<div class="q">« ${esc(q.t)} »</div><div class="by">${q.src?esc(q.src)+(q.by?' · ':''):''}${q.by?`<em>${esc(q.by)}</em>`:''}</div>`;
+
+function today(){const p=new URLSearchParams(location.search).get('jour');if(p)return Math.min(+p||0,24);
+ const d=new Date();return d.getMonth()===11?Math.min(d.getDate(),24):0}
+
+let me=null, prof=null, mine={}, feed=[], mode='in';
+
+/* ---------- Auth ---------- */
+const slug = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'') || 'x';
+const emailOf = n => slug(n)+'@avent-pompes.fr';
+function setMode(m){mode=m;$('#mIn').classList.toggle('on',m==='in');$('#mUp').classList.toggle('on',m==='up');
+ $('#upOnly').hidden=m==='in';$('#ago').textContent=m==='in'?'Se connecter':'Créer mon compte';$('#aerr').textContent=''}
+$('#mIn').onclick=()=>setMode('in');$('#mUp').onclick=()=>setMode('up');
+$('#ago').onclick=async()=>{
+ const err=t=>$('#aerr').textContent=t, name=$('#an').value.trim(), pw=$('#ap').value;
+ if(!name||pw.length<6)return err('Entre ton nom et un mot de passe de 6 caractères minimum.');
+ const wantRemind=mode==='up'&&$('#ar').checked;
+ if(wantRemind&&'Notification' in window)await Notification.requestPermission();
+ $('#ago').disabled=true;
+ try{
+  if(mode==='in'){
+   const {error}=await sb.auth.signInWithPassword({email:emailOf(name),password:pw});
+   if(error)return err('Nom ou mot de passe incorrect.');
+  }else{
+   const {data,error}=await sb.auth.signUp({email:emailOf(name),password:pw});
+   if(error)return err(/registered/i.test(error.message)?'Ce nom est déjà pris, essaies-en un autre.':error.message);
+   if(!data.session)return err("Compte créé, mais la confirmation par e-mail est activée dans Supabase : désactive-la (voir README).");
+   const f=$('#af').files[0];let avatar=null;
+   if(f)avatar=await upload(data.user.id,'avatar',f);
+   const {error:e2}=await sb.from('profiles').insert({id:data.user.id,name,login:name,avatar_url:avatar,remind_time:wantRemind?$('#at').value:null});
+   if(e2)return err(e2.message);
+  }
+  await start();
+ }finally{$('#ago').disabled=false}
+};
+
+/* ---------- Données ---------- */
+function shrink(file,max=900){return new Promise(res=>{const img=new Image();img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height));
+ const c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+ c.toBlob(res,'image/jpeg',.8)};img.src=URL.createObjectURL(file)})}
+async function upload(uid,kind,file){
+ const blob=await shrink(file,kind==='avatar'?300:900), path=`${uid}/${kind}-${Date.now()}.jpg`;
+ const {error}=await sb.storage.from('photos').upload(path,blob,{contentType:'image/jpeg'});
+ if(error)throw error;return sb.storage.from('photos').getPublicUrl(path).data.publicUrl}
+async function refresh(){
+ const [a,b]=await Promise.all([
+  sb.from('posts').select('*,profiles(name,avatar_url),likes(user_id)').order('created_at',{ascending:false}).limit(100),
+  sb.from('posts').select('*').eq('user_id',me.id)]);
+ feed=a.data||[];mine={};(b.data||[]).forEach(p=>mine[p.day]=p);render()}
+
+/* ---------- Rendu ---------- */
+const avatar=(p,cls='')=>p&&p.avatar_url?`<img class="av ${cls}" src="${esc(p.avatar_url)}" alt="">`:`<div class="av ${cls}">${esc((p&&p.name||'?')[0].toUpperCase())}</div>`;
+function render(){renderFeed();renderCal();renderAccount()}
+function renderFeed(){
+ const done=Object.keys(mine).reduce((s,d)=>s+PUMPS[d-1],0), t=today(), td=t&&!mine[t];
+ let h=`<div class="big">${done}<small> / ${TOTAL} pompes</small></div><div class="bar"><i style="width:${done/TOTAL*100}%"></i></div>`;
+ if(t)h+=`<div class="today"><div><div class="muted">Case du jour</div><b>${PUMPS[t-1]} pompes</b></div>${td?`<button class="btn" data-open="${t}">Valider</button>`:`<span class="tag">Fait</span>`}</div>`;
+ else h+=`<div class="today"><div class="muted">Le calendrier ouvre le 1er décembre.</div></div>`;
+ if(!feed.length)h+=`<p class="muted">Aucune validation pour l'instant. Sois le premier du groupe.</p>`;
+ h+=feed.map(p=>{const liked=p.likes.some(l=>l.user_id===me.id),dt=new Date(p.created_at);
+  return `<article class="post"><div class="who">${avatar(p.profiles)}<div><b>${esc(p.profiles?.name)}</b><br><span>${dt.toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span></div></div>
+  <span class="tag">Jour ${p.day} · ${PUMPS[p.day-1]} pompes</span>
+  ${p.photo_url?`<img class="ph" src="${esc(p.photo_url)}" alt="" loading="lazy">`:''}
+  ${p.note?`<p style="margin-top:8px">${esc(p.note)}</p>`:''}
+  <button class="lk ${liked?'on':''}" data-like="${p.id}">${liked?'♥':'♡'} ${p.likes.length}</button></article>`}).join('');
+ $('#p0').innerHTML=h}
+function renderCal(){
+ const t=today();
+ $('#p1').innerHTML=`<h2 style="font-size:34px;margin-bottom:12px">Calendrier</h2><div class="grid">`+PUMPS.map((n,i)=>{const d=i+1,open=d<=t,dn=!!mine[d];
+  return open?`<button class="cell ${dn?'done':''}" data-open="${d}"><span class="d">${d}</span><span class="n">${n} pompes</span>${qHtml(PLAN[i])}${dn?'<span class="ck">✓</span>':''}</button>`
+  :`<div class="cell lock"><span class="d">${d}</span></div>`}).join('')+`</div>`}
+function renderAccount(){
+ $('#p2').innerHTML=`<h2 style="font-size:34px;margin-bottom:12px">Compte</h2>
+ <div class="row">${avatar(prof,'xl')}<div><input type="file" id="nf" accept="image/*"><p class="muted" style="margin-top:6px">Identifiant de connexion : <b>${esc(prof.login)}</b></p></div></div>
+ <label>Nom affiché</label><input type="text" id="nn" value="${esc(prof.name)}">
+ <div class="row" style="margin-top:18px"><input type="checkbox" id="nr" ${prof.remind_time?'checked':''}><span>Rappel quotidien à</span><input type="time" id="nt" value="${esc(prof.remind_time||'18:00')}" style="width:auto"></div>
+ <div class="err" id="nerr"></div>
+ <button class="btn full" id="nsave">Enregistrer</button>
+ <button class="btn ghost full" id="nout">Se déconnecter</button>`}
+
+/* ---------- Actions ---------- */
+document.addEventListener('click',async e=>{
+ const o=e.target.closest('[data-open]');if(o)return openDay(+o.dataset.open);
+ const l=e.target.closest('[data-like]');
+ if(l){const id=+l.dataset.like,p=feed.find(x=>x.id===id),on=p.likes.some(x=>x.user_id===me.id);
+  if(on){p.likes=p.likes.filter(x=>x.user_id!==me.id);await sb.from('likes').delete().eq('post_id',id).eq('user_id',me.id)}
+  else{p.likes.push({user_id:me.id});await sb.from('likes').insert({post_id:id,user_id:me.id})}
+  renderFeed();return}
+ if(e.target.id==='nsave')return saveAccount();
+ if(e.target.id==='nout'){await sb.auth.signOut();location.reload()}
+ if(e.target===$('#modal'))closeModal()});
+function closeModal(){$('#modal').classList.remove('show')}
+function openDay(d){
+ const p=mine[d];let h=`<div class="row" style="justify-content:space-between"><h2 style="font-size:40px">Jour ${d}</h2><button class="muted" onclick="closeModal()">Fermer</button></div>
+ <div class="tag">${PUMPS[d-1]} pompes</div><div class="quote">« ${esc(PLAN[d-1].t)} »</div>${qHtml({...PLAN[d-1],t:''}).split('</div>')[1]}</div>`;
+ if(p){h+=`${p.photo_url?`<img class="ph" style="width:100%;border-radius:10px;margin-top:12px" src="${esc(p.photo_url)}">`:''}${p.note?`<p style="margin-top:10px">${esc(p.note)}</p>`:''}
+  <button class="btn ghost full" id="unval">Annuler la validation</button>`}
+ else h+=`<label>Description (séries, ressenti…)</label><textarea id="vn" rows="3" placeholder="3 séries de 20, dernière dure"></textarea>
+  <label>Photo (facultatif)</label><input type="file" id="vf" accept="image/*"><div class="err" id="verr"></div><button class="btn full" id="val">Valider la case</button>`;
+ $('#sheet').innerHTML=h;$('#modal').classList.add('show');
+ if(p)$('#unval').onclick=async()=>{await sb.from('posts').delete().eq('id',p.id);closeModal();refresh()};
+ else $('#val').onclick=async()=>{$('#val').disabled=true;try{
+  const f=$('#vf').files[0],photo=f?await upload(me.id,'post',f):null;
+  const {error}=await sb.from('posts').insert({user_id:me.id,day:d,note:$('#vn').value.trim()||null,photo_url:photo});
+  if(error)throw error;closeModal();refresh()}catch(x){$('#verr').textContent=x.message;$('#val').disabled=false}}}
+async function saveAccount(){
+ const name=$('#nn').value.trim();if(!name)return;
+ const remind=$('#nr').checked?$('#nt').value:null,f=$('#nf').files[0];
+ if(remind&&'Notification' in window&&Notification.permission==='default')await Notification.requestPermission();
+ try{const upd={name,remind_time:remind};if(f)upd.avatar_url=await upload(me.id,'avatar',f);
+  const {error}=await sb.from('profiles').update(upd).eq('id',me.id);if(error)throw error;
+  Object.assign(prof,upd);$('#nerr').textContent='Enregistré.';refresh()}catch(x){$('#nerr').textContent=x.message}}
+
+/* ---------- Navigation par balayage ---------- */
+const pager=$('#pager'),tabs=[...document.querySelectorAll('nav button')];
+tabs.forEach(b=>b.onclick=()=>pager.scrollTo({left:pager.clientWidth*+b.dataset.i,behavior:'smooth'}));
+pager.addEventListener('scroll',()=>{const i=Math.round(pager.scrollLeft/pager.clientWidth);tabs.forEach((b,k)=>b.classList.toggle('on',k===i))});
+
+/* ---------- Rappel (appli ouverte) ---------- */
+setInterval(()=>{
+ if(!prof||!prof.remind_time||!('Notification' in window)||Notification.permission!=='granted')return;
+ const n=new Date(),hm=n.toTimeString().slice(0,5),k='rappel-'+n.toDateString(),t=today();
+ if(hm===prof.remind_time&&t&&!mine[t]&&!localStorage.getItem(k)){localStorage.setItem(k,'1');
+  navigator.serviceWorker.ready.then(r=>r.showNotification('Avent Pompes',{body:`Jour ${t} : ${PUMPS[t-1]} pompes t'attendent.`,icon:'icon-192.png'}))}},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me)refresh()});
+
+/* ---------- Démarrage ---------- */
+async function start(){
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session){$('#auth').classList.add('show');$('#app').hidden=true;return}
+ me=session.user;
+ const {data}=await sb.from('profiles').select('*').eq('id',me.id).maybeSingle();
+ if(!data){await sb.auth.signOut();$('#auth').classList.add('show');return}
+ prof=data;$('#auth').classList.remove('show');$('#app').hidden=false;await refresh()}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+start();
+</script>
+</body>
+</html>
