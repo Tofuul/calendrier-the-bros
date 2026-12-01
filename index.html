@@ -220,7 +220,7 @@ async function upload(uid,kind,file){
 let feedErr='',sig='';
 async function refresh(auto){
  const [a,b]=await Promise.all([
-  sb.from('posts').select('*,profiles(name,avatar_url),likes(user_id)').order('created_at',{ascending:false}).limit(100),
+  sb.from('posts').select('*,profiles!user_id(name,avatar_url),likes(user_id)').order('created_at',{ascending:false}).limit(100),
   sb.from('posts').select('*').eq('user_id',me.id)]);
  feedErr=a.error?a.error.message:'';
  const nf=a.data||[],ns=JSON.stringify([nf,b.data]);
