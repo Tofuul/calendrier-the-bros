@@ -217,21 +217,27 @@ async function upload(uid,kind,file){
  const blob=await shrink(file,kind==='avatar'?300:900), path=`${uid}/${kind}-${Date.now()}.jpg`;
  const {error}=await sb.storage.from('photos').upload(path,blob,{contentType:'image/jpeg'});
  if(error)throw error;return sb.storage.from('photos').getPublicUrl(path).data.publicUrl}
-async function refresh(){
+let feedErr='',sig='';
+async function refresh(auto){
  const [a,b]=await Promise.all([
   sb.from('posts').select('*,profiles(name,avatar_url),likes(user_id)').order('created_at',{ascending:false}).limit(100),
   sb.from('posts').select('*').eq('user_id',me.id)]);
- feed=a.data||[];mine={};(b.data||[]).forEach(p=>mine[p.day]=p);render()}
+ feedErr=a.error?a.error.message:'';
+ const nf=a.data||[],ns=JSON.stringify([nf,b.data]);
+ if(auto===true&&ns===sig)return;sig=ns;
+ feed=nf;mine={};(b.data||[]).forEach(p=>mine[p.day]=p);
+ if(auto===true){const p0=$('#p0'),y=p0.scrollTop;renderFeed();renderCal();p0.scrollTop=y}else render()}
 
 /* ---------- Rendu ---------- */
 const avatar=(p,cls='')=>p&&p.avatar_url?`<img class="av ${cls}" src="${esc(p.avatar_url)}" alt="">`:`<div class="av ${cls}">${esc((p&&p.name||'?')[0].toUpperCase())}</div>`;
 function render(){renderFeed();renderCal();renderAccount()}
 function renderFeed(){
  const done=Object.keys(mine).reduce((s,d)=>s+PUMPS[d-1],0), t=today(), td=t&&!mine[t];
- let h=`<div class="big">${done}<small> / ${TOTAL} pompes</small></div><div class="bar"><i style="width:${done/TOTAL*100}%"></i></div>`;
+ let h=`<div style="text-align:right"><button class="muted" data-rf>↻ Actualiser</button></div><div class="big">${done}<small> / ${TOTAL} pompes</small></div><div class="bar"><i style="width:${done/TOTAL*100}%"></i></div>`;
  if(t)h+=`<div class="today"><div><div class="muted">Case du jour</div><b>${PUMPS[t-1]} pompes</b></div>${td?`<button class="btn" data-open="${t}">Valider</button>`:`<span class="tag">Fait</span>`}</div>`;
  else h+=`<div class="today"><div class="muted">Le calendrier ouvre le 1er décembre.</div></div>`;
- if(!feed.length)h+=`<p class="muted">Aucune validation pour l'instant. Sois le premier du groupe.</p>`;
+ if(feedErr)h+=`<p class="err">Le fil n'a pas pu se charger : ${esc(feedErr)}</p>`;
+ if(!feed.length&&!feedErr)h+=`<p class="muted">Aucune validation pour l'instant. Sois le premier du groupe.</p>`;
  h+=feed.map(p=>{const liked=p.likes.some(l=>l.user_id===me.id),dt=new Date(p.created_at);
   return `<article class="post"><div class="who">${avatar(p.profiles)}<div><b>${esc(p.profiles?.name)}</b><br><span>${dt.toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span></div></div>
   <span class="tag">Jour ${p.day} · ${PUMPS[p.day-1]} pompes</span>
@@ -255,6 +261,7 @@ function renderAccount(){
 
 /* ---------- Actions ---------- */
 document.addEventListener('click',async e=>{
+ if(e.target.closest('[data-rf]'))return refresh();
  const o=e.target.closest('[data-open]');if(o)return openDay(+o.dataset.open);
  const l=e.target.closest('[data-like]');
  if(l){const id=+l.dataset.like,p=feed.find(x=>x.id===id),on=p.likes.some(x=>x.user_id===me.id);
@@ -297,7 +304,10 @@ setInterval(()=>{
  const n=new Date(),hm=n.toTimeString().slice(0,5),k='rappel-'+n.toDateString(),t=today();
  if(hm===prof.remind_time&&t&&!mine[t]&&!localStorage.getItem(k)){localStorage.setItem(k,'1');
   navigator.serviceWorker.ready.then(r=>r.showNotification('Avent Pompes',{body:`Jour ${t} : ${PUMPS[t-1]} pompes t'attendent.`,icon:'icon-192.png'}))}},30000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me)refresh()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me)refresh(true)});
+window.addEventListener('focus',()=>{if(me)refresh(true)});
+window.addEventListener('pageshow',()=>{if(me)refresh(true)});
+setInterval(()=>{if(me&&!document.hidden)refresh(true)},15000);
 
 /* ---------- Démarrage ---------- */
 async function start(){
