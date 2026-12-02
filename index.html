@@ -71,6 +71,19 @@ input[type=text],input[type=password],input[type=time],textarea{width:100%;backg
 .err{color:#ff8a7a;margin-top:10px;min-height:20px;font-size:14px}
 .quote{font-size:19px;line-height:1.35;margin:14px 0 2px}
 .muted{color:var(--mu);font-size:14px}
+
+.plain{background:none;padding:0;text-align:left;color:inherit;display:flex;align-items:center;gap:10px}
+.av.sm{width:28px;height:28px;font-size:15px;flex:none}
+.av.xxl{width:150px;height:150px;font-size:70px;margin:0 auto}
+.acts{display:flex;gap:22px;margin-top:6px}
+.lk{font-size:32px;line-height:1;display:flex;align-items:center;gap:8px;padding:6px 2px;margin-top:0}
+.lk span{font-size:17px;font-weight:600}
+.lk.cm{font-size:26px}
+.cms{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+.cmt{display:flex;gap:8px;align-items:flex-start;padding:6px 0;font-size:15px}
+.cmt>div{flex:1;min-width:0;word-break:break-word}
+.cms .row{margin-top:8px}
+.cms .cin{width:auto;flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -119,18 +132,19 @@ function mockSb(){
   {id:4,user_id:'l',day:3,note:'Fait ce matin avant le boulot, 2 séries de 5.',photo_url:null,created_at:ago(300)},
   {id:5,user_id:'a',day:3,note:'10 pompes, facile. Demain ça se corse.',photo_url:ph('#f2b134','#b5701a','Jour 3'),created_at:ago(90)}];
  const likes=[{post_id:2,user_id:'a'},{post_id:2,user_id:'l'},{post_id:5,user_id:'q'}];
- const db={profiles,posts,likes},urls={};
+ const comments=[{id:1,post_id:2,user_id:'a',body:'Costaud ! 💪',created_at:ago(1400)},{id:2,post_id:5,user_id:'l',body:'Demain on se rattrape.',created_at:ago(60)}];
+ const db={profiles,posts,likes,comments},urls={};
  function from(t){let op='select',f=[],pay=null,single=false;
   const b={select(){return b},insert(p){op='insert';pay=p;return b},update(p){op='update';pay=p;return b},delete(){op='delete';return b},
    eq(k,v){f.push(r=>r[k]===v);return b},order(){return b},limit(){return b},maybeSingle(){single=true;return b},
    then(res,rej){return Promise.resolve(run()).then(res,rej)}};
   function run(){const rows=db[t];
-   if(op==='insert'){const r={...pay};if(t==='posts'){r.id=Date.now();r.created_at=new Date().toISOString()}rows.push(r);return{data:r,error:null}}
+   if(op==='insert'){const r={...pay};if(t==='posts'||t==='comments'){r.id=Date.now();r.created_at=new Date().toISOString()}rows.push(r);return{data:r,error:null}}
    const m=rows.filter(r=>f.every(x=>x(r)));
    if(op==='update'){m.forEach(r=>Object.assign(r,pay));return{data:m,error:null}}
    if(op==='delete'){m.forEach(r=>rows.splice(rows.indexOf(r),1));return{data:null,error:null}}
    let out=m.map(r=>({...r}));
-   if(t==='posts'){out=out.map(p=>({...p,profiles:profiles.find(x=>x.id===p.user_id),likes:likes.filter(l=>l.post_id===p.id).map(l=>({...l}))}));out.sort((x,y)=>y.created_at.localeCompare(x.created_at))}
+   if(t==='posts'){out=out.map(p=>({...p,profiles:profiles.find(x=>x.id===p.user_id),likes:likes.filter(l=>l.post_id===p.id).map(l=>({...l})),comments:comments.filter(c=>c.post_id===p.id).map(c=>({...c,profiles:profiles.find(x=>x.id===c.user_id)}))}));out.sort((x,y)=>y.created_at.localeCompare(x.created_at))}
    return{data:single?(out[0]||null):out,error:null}}
   return b}
  return{from,
@@ -173,11 +187,13 @@ function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t
 function plan(){for(let s=1;;s++){const r=rng(s),a=Q.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
  if(a.every((q,i)=>!i||!q.by||q.by!==a[i-1].by))return a}}
 const PLAN = plan();
+const fd = d => new Date(d).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const qHtml = q => `<div class="q">« ${esc(q.t)} »</div><div class="by">${q.src?esc(q.src)+(q.by?' · ':''):''}${q.by?`<em>${esc(q.by)}</em>`:''}</div>`;
 
 function today(){const p=new URLSearchParams(location.search).get('jour')||(DEMO?'3':null);if(p)return Math.min(+p||0,24);
  const d=new Date();return d.getMonth()===11?Math.min(d.getDate(),24):0}
 
+const openC=new Set();
 let me=null, prof=null, mine={}, feed=[], mode='in';
 
 /* ---------- Auth ---------- */
@@ -220,10 +236,11 @@ async function upload(uid,kind,file){
 let feedErr='',sig='';
 async function refresh(auto){
  const [a,b]=await Promise.all([
-  sb.from('posts').select('*,profiles!user_id(name,avatar_url),likes(user_id)').order('created_at',{ascending:false}).limit(100),
+  sb.from('posts').select('*,profiles!user_id(name,avatar_url),likes(user_id),comments(id,user_id,body,created_at,profiles!user_id(name,avatar_url))').order('created_at',{ascending:false}).limit(100),
   sb.from('posts').select('*').eq('user_id',me.id)]);
  feedErr=a.error?a.error.message:'';
  const nf=a.data||[],ns=JSON.stringify([nf,b.data]);
+ if(auto===true&&[...document.querySelectorAll('#p0 .cin')].some(i=>i.value||document.activeElement===i))return;
  if(auto===true&&ns===sig)return;sig=ns;
  feed=nf;mine={};(b.data||[]).forEach(p=>mine[p.day]=p);
  if(auto===true){const p0=$('#p0'),y=p0.scrollTop;renderFeed();renderCal();p0.scrollTop=y}else render()}
@@ -238,12 +255,13 @@ function renderFeed(){
  else h+=`<div class="today"><div class="muted">Le calendrier ouvre le 1er décembre.</div></div>`;
  if(feedErr)h+=`<p class="err">Le fil n'a pas pu se charger : ${esc(feedErr)}</p>`;
  if(!feed.length&&!feedErr)h+=`<p class="muted">Aucune validation pour l'instant. Sois le premier du groupe.</p>`;
- h+=feed.map(p=>{const liked=p.likes.some(l=>l.user_id===me.id),dt=new Date(p.created_at);
-  return `<article class="post"><div class="who">${avatar(p.profiles)}<div><b>${esc(p.profiles?.name)}</b><br><span>${dt.toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span></div></div>
+ h+=feed.map(p=>{const liked=p.likes.some(l=>l.user_id===me.id),cs=[...(p.comments||[])].sort((a,b)=>a.created_at.localeCompare(b.created_at)),open=openC.has(p.id);
+  return `<article class="post"><div class="who"><button class="plain" data-prof="${p.user_id}">${avatar(p.profiles)}<div><b>${esc(p.profiles?.name)}</b><br><span>${fd(p.created_at)}</span></div></button></div>
   <span class="tag">Jour ${p.day} · ${PUMPS[p.day-1]} pompes</span>
   ${p.photo_url?`<img class="ph" src="${esc(p.photo_url)}" alt="" loading="lazy">`:''}
   ${p.note?`<p style="margin-top:8px">${esc(p.note)}</p>`:''}
-  <button class="lk ${liked?'on':''}" data-like="${p.id}">${liked?'♥':'♡'} ${p.likes.length}</button></article>`}).join('');
+  <div class="acts"><button class="lk ${liked?'on':''}" data-like="${p.id}">${liked?'♥':'♡'}<span>${p.likes.length}</span></button><button class="lk cm" data-cm="${p.id}">💬<span>${cs.length}</span></button></div>
+  ${open?`<div class="cms">${cs.map(c=>`<div class="cmt"><button class="plain" data-prof="${c.user_id}">${avatar(c.profiles,'sm')}</button><div><b>${esc(c.profiles?.name)}</b> ${esc(c.body)}</div>${c.user_id===me.id?`<button class="muted" data-delc="${c.id}">✕</button>`:''}</div>`).join('')}<div class="row"><input type="text" class="cin" data-cin="${p.id}" maxlength="300" placeholder="Écrire un commentaire…"><button class="btn" data-send="${p.id}">Envoyer</button></div></div>`:''}</article>`}).join('');
  $('#p0').innerHTML=h}
 function renderCal(){
  const t=today();
@@ -262,6 +280,10 @@ function renderAccount(){
 /* ---------- Actions ---------- */
 document.addEventListener('click',async e=>{
  if(e.target.closest('[data-rf]'))return refresh();
+ const pf=e.target.closest('[data-prof]');if(pf)return openProfile(pf.dataset.prof);
+ const cm=e.target.closest('[data-cm]');if(cm){const id=+cm.dataset.cm,p0=$('#p0'),y=p0.scrollTop;openC.has(id)?openC.delete(id):openC.add(id);renderFeed();p0.scrollTop=y;return}
+ const sd=e.target.closest('[data-send]');if(sd)return sendComment(+sd.dataset.send);
+ const dc=e.target.closest('[data-delc]');if(dc){await sb.from('comments').delete().eq('id',+dc.dataset.delc);return refresh()}
  const o=e.target.closest('[data-open]');if(o)return openDay(+o.dataset.open);
  const l=e.target.closest('[data-like]');
  if(l){const id=+l.dataset.like,p=feed.find(x=>x.id===id),on=p.likes.some(x=>x.user_id===me.id);
@@ -271,6 +293,25 @@ document.addEventListener('click',async e=>{
  if(e.target.id==='nsave')return saveAccount();
  if(e.target.id==='nout'){await sb.auth.signOut();location.reload()}
  if(e.target===$('#modal'))closeModal()});
+async function sendComment(id){
+ const i=document.querySelector(`[data-cin="${id}"]`),body=i.value.trim();if(!body)return;i.disabled=true;
+ const {error}=await sb.from('comments').insert({post_id:id,user_id:me.id,body});
+ if(error){i.disabled=false;alert(error.message);return}
+ await refresh()}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('cin'))sendComment(+e.target.dataset.cin)});
+async function openProfile(uid){
+ $('#sheet').innerHTML='<p class="muted">Chargement…</p>';$('#modal').classList.add('show');
+ const [a,b]=await Promise.all([sb.from('profiles').select('*').eq('id',uid).maybeSingle(),
+  sb.from('posts').select('*').eq('user_id',uid).order('created_at',{ascending:false})]);
+ const pr=a.data,ps=b.data||[];
+ if(!pr){$('#sheet').innerHTML='<div style="text-align:right"><button class="muted" onclick="closeModal()">Fermer</button></div><p class="err">Profil introuvable.</p>';return}
+ const done=ps.reduce((t,p)=>t+PUMPS[p.day-1],0);
+ $('#sheet').innerHTML=`<div style="text-align:right"><button class="muted" onclick="closeModal()">Fermer</button></div>
+ <div style="text-align:center">${avatar(pr,'xxl')}<h2 style="font-size:38px;margin-top:10px">${esc(pr.name)}</h2>
+ <div class="big" style="font-size:44px;margin-top:6px">${done}<small> / ${TOTAL} pompes</small></div><div class="bar"><i style="width:${done/TOTAL*100}%"></i></div>
+ <p class="muted">${ps.length} case${ps.length>1?'s':''} validée${ps.length>1?'s':''} sur 24</p></div>
+ <h2 style="font-size:26px;margin:16px 0 2px">Derniers posts</h2>
+ ${ps.slice(0,6).map(p=>`<div class="post"><span class="tag">Jour ${p.day} · ${PUMPS[p.day-1]} pompes</span><div class="muted" style="margin-top:4px">${fd(p.created_at)}</div>${p.photo_url?`<img class="ph" src="${esc(p.photo_url)}" alt="" loading="lazy">`:''}${p.note?`<p style="margin-top:6px">${esc(p.note)}</p>`:''}</div>`).join('')||`<p class="muted">Aucun post pour l'instant.</p>`}`}
 function closeModal(){$('#modal').classList.remove('show')}
 function openDay(d){
  const p=mine[d];let h=`<div class="row" style="justify-content:space-between"><h2 style="font-size:40px">Jour ${d}</h2><button class="muted" onclick="closeModal()">Fermer</button></div>
