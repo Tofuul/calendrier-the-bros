@@ -47,3 +47,9 @@ alter table comments enable row level security;
 create policy "voir commentaires" on comments for select to authenticated using (true);
 create policy "commenter" on comments for insert to authenticated with check (user_id = auth.uid());
 create policy "supprimer ses commentaires" on comments for delete to authenticated using (user_id = auth.uid());
+
+-- Réactions (emoji) et horodatage des réactions (ajout)
+alter table likes add column emoji text not null default '❤️';
+alter table likes add column created_at timestamptz default now();
+-- Modifier ses propres posts (ajout)
+create policy "modifier ses posts" on posts for update to authenticated using (user_id = auth.uid());
